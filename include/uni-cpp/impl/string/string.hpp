@@ -20,6 +20,7 @@
 #include "char_indices.hpp"
 #include "string_literal.hpp"
 #include "container.hpp"
+#include "invalid_char_boundary.hpp"
 
 #include <type_traits>
 #include <memory>
@@ -28,6 +29,7 @@
 #include <ranges>
 #include <utility>
 #include <concepts>
+#include <string_view>
 #include <limits>
 #include <bit>
 
@@ -856,6 +858,95 @@ namespace upp
         constexpr basic_ustring(impl::from_container_t, Container&& other) noexcept(std::is_nothrow_move_constructible_v<Container>)
             : m_container{std::move(other)}
         {
+        }
+
+        [[nodiscard]] static constexpr bool is_first_code_unit_of_code_point(code_unit_type code_unit) noexcept
+        {
+            if constexpr (Encoding == encoding::utf8)
+            {
+                return !impl::utf8::is_continuation_byte(std::bit_cast<char8_t>(code_unit));
+            }
+            else if constexpr (Encoding == encoding::utf16)
+            {
+                return !impl::utf16::is_low_surrogate(std::bit_cast<char16_t>(code_unit));
+            }
+            else
+                return true;
+        }
+
+        [[nodiscard]] static constexpr std::string make_invalid_char_boundary_error_msg(std::string_view function, std::string_view msg_template1,
+                                                                                        std::size_t index)
+        {
+            constexpr std::string_view msg_template2 = [] {
+                if constexpr (Encoding == encoding::utf8)
+                    return ") is an invalid UTF-8 code point boundary";
+                else
+                    return ") is an invalid UTF-16 code point boundary";
+            }();
+
+            const std::string index_str = std::to_string(index);
+
+            std::string msg;
+            msg.reserve(function.size() + msg_template1.size() + index_str.size() + msg_template2.size());
+
+            msg.append(function);
+            msg.append(msg_template1);
+            msg.append(index_str);
+            msg.append(msg_template2);
+
+            return msg;
+        }
+
+        /// @param comparison_op Should be ">" or ">=" depending on whether `index > size()` or `index >= size()` caused the error.
+        ///
+        [[noreturn]] static constexpr void throw_index_out_of_range(std::string_view function, std::string_view comparison_op, std::size_t index,
+                                                                    std::size_t size)
+        {
+            constexpr std::string_view msg_template1 = ": index (which is ";
+            constexpr std::string_view msg_template2 = ") ";
+            constexpr std::string_view msg_template3 = " this->size() (which is ";
+            constexpr std::string_view msg_template4 = ")";
+
+            const std::string index_str = std::to_string(index);
+            const std::string size_str  = std::to_string(size);
+
+            std::string msg;
+            msg.reserve(msg_template1.size() + msg_template2.size() + msg_template3.size() + msg_template4.size() + index_str.size() +
+                        size_str.size());
+
+            msg.append(function);
+            msg.append(msg_template1);
+            msg.append(index_str);
+            msg.append(msg_template2);
+            msg.append(comparison_op);
+            msg.append(msg_template3);
+            msg.append(size_str);
+            msg.append(msg_template4);
+
+            throw std::out_of_range{msg};
+        }
+
+        /// @pre `index <= m_container.size()`
+        ///
+        constexpr void validate_char_boundary(size_type index, std::string_view function) const
+        {
+            if (index != m_container.size() && !is_first_code_unit_of_code_point(m_container[index])) [[unlikely]]
+            {
+                constexpr std::string_view msg_template1 = ": index (which is ";
+
+                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, msg_template1, index)};
+            }
+        }
+
+        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function) const
+        {
+            if (it != m_container.end() && !is_first_code_unit_of_code_point(*it)) [[unlikely]]
+            {
+                constexpr std::string_view msg_template1 = ": iterator (at index ";
+
+                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, msg_template1,
+                                                                                       static_cast<std::size_t>(it - m_container.begin()))};
+            }
         }
 
         /// @brief Reserve space for transcoding from `SourceEncoding` input with `source_size` size.

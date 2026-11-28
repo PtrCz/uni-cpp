@@ -186,7 +186,7 @@ namespace upp
 
     template<string_compatible_container<encoding::ascii> Container>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::ascii>
+        requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr std::expected<basic_ascii_string<Container>, from_ascii_error> basic_ascii_string<Container>::from_ascii(Range&& range)
     {
         using expected_type = std::expected<basic_ascii_string<Container>, from_ascii_error>;
@@ -226,7 +226,7 @@ namespace upp
 
     template<string_compatible_container<encoding::ascii> Container>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::ascii>
+        requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr basic_ascii_string<Container> basic_ascii_string<Container>::from_ascii_lossy(Range&& range)
     {
         basic_ascii_string result;
@@ -243,7 +243,7 @@ namespace upp
 
     template<string_compatible_container<encoding::ascii> Container>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::ascii>
+        requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr basic_ascii_string<Container> basic_ascii_string<Container>::from_ascii_unchecked(Range&& range)
     {
         if constexpr (std::same_as<Container, std::remove_cvref_t<Range>>)
@@ -272,82 +272,82 @@ namespace upp
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf8>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf8>
     [[nodiscard]] constexpr std::expected<basic_ustring<E, C>, from_utf8_error> basic_ustring<E, C>::from_utf8(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf<encoding::utf8, from_utf8_error, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf<upp::encoding::utf8, from_utf8_error, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf8>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf8>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf8_lossy(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_lossy<encoding::utf8, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_lossy<upp::encoding::utf8, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf8>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf8>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf8_unchecked(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_unchecked<encoding::utf8, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_unchecked<upp::encoding::utf8, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf16>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf16>
     [[nodiscard]] constexpr std::expected<basic_ustring<E, C>, from_utf16_error> basic_ustring<E, C>::from_utf16(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf<encoding::utf16, from_utf16_error, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf<upp::encoding::utf16, from_utf16_error, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf16>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf16>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf16_lossy(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_lossy<encoding::utf16, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_lossy<upp::encoding::utf16, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf16>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf16>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf16_unchecked(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_unchecked<encoding::utf16, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_unchecked<upp::encoding::utf16, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf32>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf32>
     [[nodiscard]] constexpr std::expected<basic_ustring<E, C>, from_utf32_error> basic_ustring<E, C>::from_utf32(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf<encoding::utf32, from_utf32_error, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf<upp::encoding::utf32, from_utf32_error, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf32>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf32>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf32_lossy(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_lossy<encoding::utf32, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_lossy<upp::encoding::utf32, E, C>(std::forward<Range>(range));
     }
 
     template<encoding E, string_compatible_container<E> C>
         requires unicode_encoding<E>
     template<std::ranges::input_range Range>
-        requires ranges::code_unit_range_for<Range, encoding::utf32>
+        requires ranges::code_unit_range_for<Range, upp::encoding::utf32>
     [[nodiscard]] constexpr basic_ustring<E, C> basic_ustring<E, C>::from_utf32_unchecked(Range&& range)
     {
-        return impl::basic_ustring_impl::from_utf_unchecked<encoding::utf32, E, C>(std::forward<Range>(range));
+        return impl::basic_ustring_impl::from_utf_unchecked<upp::encoding::utf32, E, C>(std::forward<Range>(range));
     }
 
     /// @endcond

@@ -81,6 +81,16 @@ namespace upp::ranges
     template<typename Range>
     concept code_point_range = std::ranges::input_range<Range> && std::same_as<impl::conditional_range_elem_t<Range>, upp::uchar>;
 
+    /// @brief Identifies types that are input ranges of chars (either @ref upp::ascii_char "ascii_chars" or @ref upp::uchar "uchars", depending on `Encoding`).
+    ///
+    /// If @p Encoding is `encoding::ascii`, then checks whether @p Range satisfies @ref upp::ranges::ascii_range "ascii_range".
+    /// Otherwise, checks whether @p Range satisfies @ref upp::ranges::code_point_range "code_point_range".
+    ///
+    /// @headerfile "" <uni-cpp/ranges.hpp>
+    ///
+    template<typename Range, encoding Encoding>
+    concept char_range = (Encoding == encoding::ascii && ascii_range<Range>) || (Encoding != encoding::ascii && code_point_range<Range>);
+
     namespace impl
     {
         template<bool Const, typename T>

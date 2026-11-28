@@ -49,7 +49,7 @@ TEST_CASE("upp::basic_ustring from_utf()", "[UTF encoding][string types][Unicode
                         REQUIRE(result.has_value());
                         REQUIRE(input_range_result.has_value());
 
-                        auto&& expected = sequences.template encoded_as<StringType::encoding_value>();
+                        auto&& expected = sequences.template encoded_as<StringType::encoding>();
 
                         CHECK(result->underlying() == expected);
                         CHECK(input_range_result->underlying() == expected);
@@ -118,7 +118,7 @@ TEST_CASE("upp::basic_ustring from_utf_lossy()", "[UTF encoding][string types][U
                     const auto result             = from_utf_lossy.template operator()<SourceEncoding, StringType>(test_case.sequence);
                     const auto input_range_result = from_utf_lossy.template operator()<SourceEncoding, StringType>(input_range);
 
-                    auto&& expected = test_case.template lossily_encoded_as<StringType::encoding_value>();
+                    auto&& expected = test_case.template lossily_encoded_as<StringType::encoding>();
 
                     CHECK(result.underlying() == expected);
                     CHECK(input_range_result.underlying() == expected);
@@ -153,7 +153,7 @@ TEST_CASE("upp::basic_ustring from_utf_unchecked()", "[UTF encoding][string type
                 {
                     const StringType result = from_unchecked(sequences);
 
-                    const auto& expected = sequences.template encoded_as<StringType::encoding_value>();
+                    const auto& expected = sequences.template encoded_as<StringType::encoding>();
 
                     CHECK(result.underlying() == expected);
                 }

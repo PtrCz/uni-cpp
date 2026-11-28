@@ -5,6 +5,7 @@
 
 #include "../ranges/base.hpp"
 #include "../ranges/valid_code_unit_range.hpp"
+#include "out_of_range.hpp"
 
 #include <span>
 #include <stdexcept>
@@ -42,7 +43,7 @@ namespace upp::impl
         {
             if (pos >= m_code_units.size())
             {
-                throw std::out_of_range{"uni-cpp: str.code_units().at(pos): pos >= this->size()"};
+                throw_index_out_of_range("uni-cpp: str.code_units().at(pos)", "pos", ">=", pos, m_code_units.size());
             }
 
             return m_code_units.data()[pos];

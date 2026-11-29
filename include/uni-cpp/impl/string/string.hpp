@@ -167,6 +167,10 @@ namespace upp
             return impl::make_code_units_t<Container, Encoding>(std::ranges::subrange<code_unit_iterator>{m_container.begin(), m_container.end()});
         }
 
+        /// @brief Returns the number of code units in the string.
+        ///
+        [[nodiscard]] constexpr size_type size() const noexcept { return m_container.size(); }
+
         /// @brief Returns the maximum number of code units the string is able to hold due to system or library implementation limitations.
         ///
         [[nodiscard]] constexpr size_type max_size() const noexcept
@@ -209,33 +213,266 @@ namespace upp
         ///
         constexpr void clear() noexcept { m_container.clear(); }
 
-        /// @brief Appends a range of code units to the end of the string.
+        /// @brief Inserts @p code_units at the position @p index.
         ///
-        /// @pre @p range must not overlap with this string. Otherwise, the behavior is undefined.
+        /// @param index The code unit index at which to insert.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `index > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::valid_code_unit_range<Encoding> Range>
-        constexpr Derived& append_code_units(Range&& range)
+        constexpr Derived& insert_code_units(size_type index, Range&& code_units)
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range("upp::basic_string_base::insert_code_units", "index", ">", index, size());
+            }
+
+            validate_char_boundary(index, "upp::basic_ustring::insert_code_units");
+
+            impl::csc::insert_range(m_container, cbegin() + index,
+                                    upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
+
+            return derived();
+        }
+
+        /// @brief Inserts @p code_units before @p pos.
+        ///
+        /// @return An iterator pointing to the first code unit inserted, or @p pos if @p code_units is an empty range.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::valid_code_unit_range<Encoding> Range>
+        constexpr code_unit_iterator insert_code_units(code_unit_iterator pos, Range&& code_units)
+        {
+            validate_char_boundary(pos, "upp::basic_ustring::insert_code_units");
+
+            return code_unit_iterator{impl::csc::insert_range(
+                m_container, pos, upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))))};
+        }
+
+        /// @brief Encodes and inserts @p chars at the position @p index.
+        ///
+        /// @param index The code unit index at which to insert.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `index > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::char_range<Encoding> Range>
+        constexpr Derived& insert_chars(size_type index, Range&& chars)
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
+            }
+
+            validate_char_boundary(index, "upp::basic_ustring::insert_chars");
+
+            impl::csc::insert_range(m_container, cbegin() + index,
+                                    upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
+
+            return derived();
+        }
+
+        /// @brief Encodes and inserts @p chars before @p pos.
+        ///
+        /// @return An iterator pointing to the first code unit inserted, or @p pos if @p chars is an empty range.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::char_range<Encoding> Range>
+        constexpr code_unit_iterator insert_chars(code_unit_iterator pos, Range&& chars)
+        {
+            validate_char_boundary(pos, "upp::basic_ustring::insert_chars");
+
+            return code_unit_iterator{impl::csc::insert_range(
+                m_container, pos, upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))))};
+        }
+
+        /// @brief Inserts @p count copies of character @p ch at the position @p index.
+        ///
+        /// @param index The code unit index at which to insert.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `index > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr Derived& insert_chars(size_type index, size_type count, char_type ch)
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
+            }
+
+            validate_char_boundary(index, "upp::basic_ustring::insert_chars");
+
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                impl::csc::insert_range(m_container, cbegin() + index,
+                                        std::views::repeat(ch.encode_as_utf8(), count) | std::views::join |
+                                            upp::views::cast_code_units_to<code_unit_type>);
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                impl::csc::insert_range(m_container, cbegin() + index,
+                                        std::views::repeat(ch.encode_as_utf16(), count) | std::views::join |
+                                            upp::views::cast_code_units_to<code_unit_type>);
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                m_container.insert(cbegin() + index, count, code_unit);
+            }
+
+            return derived();
+        }
+
+        /// @brief Inserts @p count copies of character @p ch before @p pos.
+        ///
+        /// @return An iterator pointing to the first code unit inserted, or @p pos if `count == 0`.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr code_unit_iterator insert_chars(code_unit_iterator pos, size_type count, char_type ch)
+        {
+            validate_char_boundary(pos, "upp::basic_ustring::insert_chars");
+
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  std::views::repeat(ch.encode_as_utf8(), count) | std::views::join |
+                                                                      upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  std::views::repeat(ch.encode_as_utf16(), count) | std::views::join |
+                                                                      upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                return code_unit_iterator{m_container.insert(pos, count, code_unit)};
+            }
+        }
+
+        /// @brief Inserts character @p ch at the position @p index.
+        ///
+        /// @param index The code unit index at which to insert.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `index > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr Derived& insert_char(size_type index, char_type ch)
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range("upp::basic_string_base::insert_char", "index", ">", index, size());
+            }
+
+            validate_char_boundary(index, "upp::basic_ustring::insert_char");
+
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                impl::csc::insert_range(m_container, cbegin() + index, ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>);
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                impl::csc::insert_range(m_container, cbegin() + index, ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>);
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                m_container.insert(cbegin() + index, code_unit);
+            }
+
+            return derived();
+        }
+
+        /// @brief Inserts character @p ch before @p pos.
+        ///
+        /// @return An iterator pointing to the first code unit inserted.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr code_unit_iterator insert_char(code_unit_iterator pos, char_type ch)
+        {
+            validate_char_boundary(pos, "upp::basic_ustring::insert_char");
+
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                return code_unit_iterator{m_container.insert(pos, code_unit)};
+            }
+        }
+
+        /// @brief Appends a range of code units to the end of the string.
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::valid_code_unit_range<Encoding> Range>
+        constexpr Derived& append_code_units(Range&& code_units)
         {
             impl::csc::append_range(m_container,
-                                    upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(range))));
+                                    upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
 
             return derived();
         }
 
         /// @brief Encodes a range of chars and appends it to the end of the string.
         ///
-        /// @pre @p range must not depend on the state of this string. Otherwise, the behavior is undefined.
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::char_range<Encoding> Range>
-        constexpr Derived& append_chars(Range&& range)
+        constexpr Derived& append_chars(Range&& chars)
         {
             impl::csc::append_range(m_container,
-                                    upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(range))));
+                                    upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
 
             return derived();
         }
 
     protected:
+        [[nodiscard]] constexpr code_unit_iterator cbegin() const { return m_container.begin(); }
+        [[nodiscard]] constexpr code_unit_iterator cend() const { return m_container.end(); }
+
         /// @brief Appends a single code unit to the end of the string.
         ///
         template<typename T>

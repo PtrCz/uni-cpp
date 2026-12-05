@@ -184,7 +184,7 @@ namespace upp
     // Doxygen doesn't handle well static method definitions outside of class definitions
     /// @cond
 
-    template<string_compatible_container<encoding::ascii> Container>
+    template<string_compatible_container<upp::encoding::ascii> Container>
     template<std::ranges::input_range Range>
         requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr std::expected<basic_ascii_string<Container>, from_ascii_error> basic_ascii_string<Container>::from_ascii(Range&& range)
@@ -224,7 +224,7 @@ namespace upp
         }
     }
 
-    template<string_compatible_container<encoding::ascii> Container>
+    template<string_compatible_container<upp::encoding::ascii> Container>
     template<std::ranges::input_range Range>
         requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr basic_ascii_string<Container> basic_ascii_string<Container>::from_ascii_lossy(Range&& range)
@@ -241,7 +241,7 @@ namespace upp
         return result;
     }
 
-    template<string_compatible_container<encoding::ascii> Container>
+    template<string_compatible_container<upp::encoding::ascii> Container>
     template<std::ranges::input_range Range>
         requires ranges::code_unit_range_for<Range, upp::encoding::ascii>
     [[nodiscard]] constexpr basic_ascii_string<Container> basic_ascii_string<Container>::from_ascii_unchecked(Range&& range)

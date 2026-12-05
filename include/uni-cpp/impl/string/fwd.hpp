@@ -30,7 +30,7 @@ namespace upp
     ///
     /// @headerfile "" <uni-cpp/string.hpp>
     ///
-    template<string_compatible_container<encoding::ascii> Container = std::string>
+    template<string_compatible_container<upp::encoding::ascii> Container = std::string>
     class basic_ascii_string;
 
     /// @brief Unicode string type.

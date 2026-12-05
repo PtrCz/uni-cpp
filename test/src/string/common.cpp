@@ -47,7 +47,7 @@ TEST_CASE("string assignment operators", "[string types]")
     upp::ascii_string ascii_str1 = "Hello!"_as;
     auto              ascii_str2 = std::move(ascii_str1);
 
-    CHECK(ascii_str1.code_units().empty()); // NOLINT(bugprone-use-after-move)
+    CHECK(ascii_str1.code_units().empty()); // NOLINT
 
     CHECK(ascii_str2 == "Hello!"_as);
 

@@ -528,7 +528,7 @@ namespace upp
         Container m_container;
     };
 
-    template<string_compatible_container<encoding::ascii> Container>
+    template<string_compatible_container<upp::encoding::ascii> Container>
     class basic_ascii_string : public basic_string_base<basic_ascii_string<Container>, upp::encoding::ascii, Container>
     {
     private:

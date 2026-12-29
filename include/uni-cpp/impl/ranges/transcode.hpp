@@ -16,7 +16,7 @@
 #include "../../encoding.hpp"
 
 #include "../no_unique_address.hpp"
-#include "../inplace_vector.hpp"
+#include "../vectors/inplace_vector.hpp"
 #include "as_expected_range.hpp"
 
 #include <memory>

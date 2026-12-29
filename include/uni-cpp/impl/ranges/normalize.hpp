@@ -16,10 +16,11 @@
 #include "../normalization_form.hpp"
 #include "../no_unique_address.hpp"
 
-#include "../small_vector.hpp"
+#include "../vectors/small_vector.hpp"
 
 #include <bit>
 #include <optional>
+#include <algorithm>
 
 /// @defgroup normalization_range_adaptors Normalization range adaptors
 ///
@@ -554,7 +555,7 @@ namespace upp::ranges
                 const uchar first = *it;
                 ++it;
 
-                m_buffer.emplace_back(first);
+                m_buffer.push_back(first);
 
                 if (first.canonical_combining_class() != 0)
                 {
@@ -565,7 +566,7 @@ namespace upp::ranges
                         if (code_point.canonical_combining_class() == 0)
                             break;
 
-                        m_buffer.emplace_back(code_point);
+                        m_buffer.push_back(code_point);
                     }
 
                     fully_decompose_the_buffer();
@@ -583,7 +584,7 @@ namespace upp::ranges
                     if (code_point.canonical_combining_class() == 0 && qc(code_point) == quick_check::yes)
                         break;
 
-                    m_buffer.emplace_back(code_point);
+                    m_buffer.push_back(code_point);
                 }
 
                 if (m_buffer.size() == 1uz && qc(first) == quick_check::yes)
@@ -642,7 +643,7 @@ namespace upp::ranges
 
                     const uchar code_point = *m_current;
 
-                    m_buffer.emplace_back(code_point);
+                    m_buffer.push_back(code_point);
 
                     if (code_point.canonical_combining_class() == 0)
                     {
@@ -687,7 +688,7 @@ namespace upp::ranges
                 if (last_starter)
                 {
                     m_current = *last_starter;
-                    m_buffer.resize(m_buffer.size() - code_points_since_last_starter);
+                    m_buffer.erase_n_last_elements(code_points_since_last_starter);
 
                     reverse_buffer();
                     fully_decompose_the_buffer();

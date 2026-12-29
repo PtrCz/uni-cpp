@@ -30,7 +30,7 @@
 #include "impl/unicode_data/data/core_properties.hpp"
 #include "impl/encoding/ascii.hpp"
 #include "impl/encoding/utf32.hpp"
-#include "impl/inplace_vector.hpp"
+#include "impl/vectors/inplace_vector.hpp"
 #include "impl/ordinary_literal_encoding.hpp"
 
 #include <concepts>
@@ -78,7 +78,7 @@ namespace upp
     {
         /// @brief Immutable, in-place buffer with fixed capacity and dynamic size.
         ///
-        /// Small, contiguous iterable buffer used by functions that return a short range of elements with a dynamic size.
+        /// Small iterable buffer used by functions that return a short range of elements with a dynamic size.
         ///
         /// This serves as the base class for:
         /// - `encode_as_utf8_t`, `encode_as_utf16_t`,
@@ -110,7 +110,11 @@ namespace upp
 
             [[nodiscard]] constexpr std::size_t size() const noexcept { return m_data.size(); }
 
-            [[nodiscard]] constexpr const T* data() const noexcept { return m_data.data(); }
+            [[nodiscard]] constexpr const T* data() const noexcept
+                requires std::integral<T>
+            {
+                return m_data.data();
+            }
 
             [[nodiscard]] constexpr bool operator==(const immutable_inplace_buffer& other) const noexcept = default;
 
@@ -1156,7 +1160,7 @@ namespace upp
 
         /// @brief The [full canonical decomposition](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G7425) of this `uchar`.
         ///
-        /// @return A `std::ranges::contiguous_range` of `uchar`s representing the full canonical decomposition of this `uchar`.
+        /// @return A range of `uchar`s representing the full canonical decomposition of this `uchar`.
         ///
         /// If this `uchar` does not have a defined canonical decomposition, it maps to itself.
         ///
@@ -1176,7 +1180,7 @@ namespace upp
 
         /// @brief The [full compatibility decomposition](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G749) of this `uchar`.
         ///
-        /// @return A `std::ranges::contiguous_range` of `uchar`s representing the full compatibility decomposition of this `uchar`.
+        /// @return A range of `uchar`s representing the full compatibility decomposition of this `uchar`.
         ///
         /// If this `uchar` does not have a defined compatibility decomposition, it maps to itself.
         ///

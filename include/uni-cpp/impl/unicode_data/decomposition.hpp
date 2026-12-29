@@ -1,7 +1,7 @@
 #ifndef UNI_CPP_IMPL_UNICODE_DATA_DECOMPOSITION_HPP
 #define UNI_CPP_IMPL_UNICODE_DATA_DECOMPOSITION_HPP
 
-#include "../inplace_vector.hpp"
+#include "../vectors/inplace_vector.hpp"
 
 #include "data/decomposition.hpp"
 

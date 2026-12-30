@@ -58,6 +58,8 @@ namespace upp
         using char_type          = traits_type::char_type;
         using code_unit_iterator = Container::const_iterator;
 
+        static constexpr size_type npos = static_cast<size_type>(-1);
+
     private:
         constexpr basic_string_base() noexcept(std::is_nothrow_default_constructible_v<container_type>)
             : m_container()
@@ -422,6 +424,81 @@ namespace upp
             return derived();
         }
 
+        /// @brief Removes `std::min(count, size() - index)` code units from the string starting at @p index.
+        ///
+        /// @param index Index of the first code unit to remove, or `size()`.
+        /// @param count Number of code units to remove.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `index > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary,
+        /// or if `count < size() - index` is `true` and `index + count` isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr Derived& erase(size_type index, size_type count = npos)
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range("upp::basic_string_base::erase", "index", ">", index, size());
+            }
+
+            validate_char_boundary(index, "upp::basic_ustring::erase", "index");
+
+            const size_type possible_to_erase_starting_at_index = size() - index;
+
+            if (count < possible_to_erase_starting_at_index)
+            {
+                const size_type end_index = index + count;
+
+                validate_char_boundary(end_index, "upp::basic_ustring::erase", "index + count");
+
+                m_container.erase(cbegin() + index, cbegin() + end_index);
+            }
+            else
+            {
+                // Erase everything starting at index
+
+                m_container.erase(cbegin() + index, cend());
+            }
+
+            return derived();
+        }
+
+        /// @brief Removes the code unit at @p pos from the string.
+        ///
+        /// @param pos A dereferenceable code unit iterator.
+        ///
+        /// @return Iterator pointing to the code unit immediately following the code unit erased, or the end iterator if no such code unit exists.
+        ///
+        /// @note This overload is only available for fixed-width encodings, that is, ASCII and UTF-32.
+        ///
+        constexpr code_unit_iterator erase(code_unit_iterator pos)
+            requires(!traits_type::is_variable_width)
+        {
+            return code_unit_iterator{m_container.erase(pos)};
+        }
+
+        /// @brief Removes the code units in the range `[first, last)` from the string.
+        ///
+        /// @param first A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        /// @param last A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        ///
+        /// @return Iterator pointing to the code unit `last` pointed to before the erase, or the end iterator if no such code unit exists.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p first or @p last isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre `[first, last)` must be a valid range.
+        ///
+        constexpr code_unit_iterator erase(code_unit_iterator first, code_unit_iterator last)
+        {
+            validate_char_boundary(first, "upp::basic_ustring::erase", "first");
+            validate_char_boundary(last, "upp::basic_ustring::erase", "last");
+
+            return code_unit_iterator{m_container.erase(first, last)};
+        }
+
     protected:
         [[nodiscard]] constexpr code_unit_iterator cbegin() const { return m_container.begin(); }
         [[nodiscard]] constexpr code_unit_iterator cend() const { return m_container.end(); }
@@ -552,6 +629,8 @@ namespace upp
         using code_unit_type     = base::code_unit_type;
         using char_type          = base::char_type;
         using code_unit_iterator = base::code_unit_iterator;
+
+        static constexpr size_type npos = base::npos;
 
     public:
         /// @brief Default constructor. Constructs an empty string.
@@ -793,6 +872,8 @@ namespace upp
         using code_unit_type     = base::code_unit_type;
         using char_type          = base::char_type;
         using code_unit_iterator = base::code_unit_iterator;
+
+        static constexpr size_type npos = base::npos;
 
     public:
         /// @brief Default constructor. Constructs an empty string.

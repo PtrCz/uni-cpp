@@ -645,7 +645,7 @@ namespace upp
         [[nodiscard]] constexpr auto chars() const noexcept { return derived().chars(); }
         [[nodiscard]] constexpr auto char_indices() const noexcept { return derived().char_indices(); }
 
-        constexpr void validate_char_boundary(size_type index, std::string_view function, std::string_view variable) const
+        constexpr void validate_char_boundary(size_type index, const char* function, const char* variable) const
         {
             if constexpr (traits_type::is_variable_width)
             {
@@ -653,7 +653,7 @@ namespace upp
             }
         }
 
-        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function, std::string_view variable) const
+        constexpr void validate_char_boundary(code_unit_iterator it, const char* function, const char* variable) const
         {
             if constexpr (traits_type::is_variable_width)
             {
@@ -725,10 +725,10 @@ namespace upp
         /// @return `std::min(index + count, size())`
         ///
         constexpr size_type validate_index_and_count(size_type index, size_type count, // NOLINT(bugprone-easily-swappable-parameters)
-                                                     std::string_view base_function,   // NOLINT(bugprone-easily-swappable-parameters)
-                                                     std::string_view ustring_function,
-                                                     std::string_view index_var_name, // NOLINT(bugprone-easily-swappable-parameters)
-                                                     std::string_view end_index_var_name) const
+                                                     const char* base_function,        // NOLINT(bugprone-easily-swappable-parameters)
+                                                     const char* ustring_function,
+                                                     const char* index_var_name, // NOLINT(bugprone-easily-swappable-parameters)
+                                                     const char* end_index_var_name) const
         {
             if (index > size()) [[unlikely]]
             {
@@ -1393,9 +1393,9 @@ namespace upp
                 return true;
         }
 
-        [[nodiscard]] static constexpr std::string make_invalid_char_boundary_error_msg(std::string_view function, std::string_view variable,
-                                                                                        std::string_view msg_template1,
-                                                                                        std::string_view msg_template2, std::size_t index)
+        [[nodiscard]] static constexpr std::string make_invalid_char_boundary_error_msg(
+            const char* function, const char* variable, // NOLINT(bugprone-easily-swappable-parameters)
+            std::string_view msg_template1, std::string_view msg_template2, std::size_t index)
         {
             constexpr std::string_view msg_template3 = [] {
                 if constexpr (Encoding == upp::encoding::utf8)
@@ -1404,14 +1404,18 @@ namespace upp
                     return ") is not a valid UTF-16 code point boundary";
             }();
 
+            const std::string_view function_sv{function};
+            const std::string_view variable_sv{variable};
+
             const std::string index_str = std::to_string(index);
 
             std::string msg;
-            msg.reserve(function.size() + msg_template1.size() + variable.size() + msg_template2.size() + index_str.size() + msg_template3.size());
+            msg.reserve(function_sv.size() + msg_template1.size() + variable_sv.size() + msg_template2.size() + index_str.size() +
+                        msg_template3.size());
 
-            msg.append(function);
+            msg.append(function_sv);
             msg.append(msg_template1);
-            msg.append(variable);
+            msg.append(variable_sv);
             msg.append(msg_template2);
             msg.append(index_str);
             msg.append(msg_template3);
@@ -1421,7 +1425,7 @@ namespace upp
 
         /// @pre `index <= m_container.size()`
         ///
-        constexpr void validate_char_boundary(size_type index, std::string_view function, std::string_view variable) const
+        constexpr void validate_char_boundary(size_type index, const char* function, const char* variable) const
         {
             if (index != m_container.size() && !is_first_code_unit_of_code_point(m_container[index])) [[unlikely]]
             {
@@ -1432,7 +1436,7 @@ namespace upp
             }
         }
 
-        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function, std::string_view variable) const
+        constexpr void validate_char_boundary(code_unit_iterator it, const char* function, const char* variable) const
         {
             if (it != m_container.end() && !is_first_code_unit_of_code_point(*it)) [[unlikely]]
             {

@@ -233,7 +233,7 @@ namespace upp
                 impl::throw_index_out_of_range("upp::basic_string_base::insert_code_units", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_code_units");
+            validate_char_boundary(index, "upp::basic_ustring::insert_code_units", "index");
 
             impl::csc::insert_range(m_container, cbegin() + index,
                                     upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
@@ -253,7 +253,7 @@ namespace upp
         template<ranges::valid_code_unit_range<Encoding> Range>
         constexpr code_unit_iterator insert_code_units(code_unit_iterator pos, Range&& code_units)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_code_units");
+            validate_char_boundary(pos, "upp::basic_ustring::insert_code_units", "pos");
 
             return code_unit_iterator{impl::csc::insert_range(
                 m_container, pos, upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))))};
@@ -279,7 +279,7 @@ namespace upp
                 impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_chars");
+            validate_char_boundary(index, "upp::basic_ustring::insert_chars", "index");
 
             impl::csc::insert_range(m_container, cbegin() + index,
                                     upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
@@ -299,7 +299,7 @@ namespace upp
         template<ranges::char_range<Encoding> Range>
         constexpr code_unit_iterator insert_chars(code_unit_iterator pos, Range&& chars)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_chars");
+            validate_char_boundary(pos, "upp::basic_ustring::insert_chars", "pos");
 
             return code_unit_iterator{impl::csc::insert_range(
                 m_container, pos, upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))))};
@@ -322,7 +322,7 @@ namespace upp
                 impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_chars");
+            validate_char_boundary(index, "upp::basic_ustring::insert_chars", "index");
 
             if constexpr (Encoding == upp::encoding::utf8)
             {
@@ -355,7 +355,7 @@ namespace upp
         ///
         constexpr code_unit_iterator insert_chars(code_unit_iterator pos, size_type count, char_type ch)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_chars");
+            validate_char_boundary(pos, "upp::basic_ustring::insert_chars", "pos");
 
             if constexpr (Encoding == upp::encoding::utf8)
             {
@@ -394,7 +394,7 @@ namespace upp
                 impl::throw_index_out_of_range("upp::basic_string_base::insert_char", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_char");
+            validate_char_boundary(index, "upp::basic_ustring::insert_char", "index");
 
             if constexpr (Encoding == upp::encoding::utf8)
             {
@@ -423,7 +423,7 @@ namespace upp
         ///
         constexpr code_unit_iterator insert_char(code_unit_iterator pos, char_type ch)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_char");
+            validate_char_boundary(pos, "upp::basic_ustring::insert_char", "pos");
 
             if constexpr (Encoding == upp::encoding::utf8)
             {
@@ -508,19 +508,19 @@ namespace upp
         [[nodiscard]] constexpr auto chars() const noexcept { return derived().chars(); }
         [[nodiscard]] constexpr auto char_indices() const noexcept { return derived().char_indices(); }
 
-        constexpr void validate_char_boundary(size_type index, std::string_view function) const
+        constexpr void validate_char_boundary(size_type index, std::string_view function, std::string_view variable) const
         {
             if constexpr (traits_type::is_variable_width)
             {
-                derived().validate_char_boundary(index, function);
+                derived().validate_char_boundary(index, function, variable);
             }
         }
 
-        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function) const
+        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function, std::string_view variable) const
         {
             if constexpr (traits_type::is_variable_width)
             {
-                derived().validate_char_boundary(it, function);
+                derived().validate_char_boundary(it, function, variable);
             }
         }
 
@@ -1119,49 +1119,55 @@ namespace upp
                 return true;
         }
 
-        [[nodiscard]] static constexpr std::string make_invalid_char_boundary_error_msg(std::string_view function, std::string_view msg_template1,
-                                                                                        std::size_t index)
+        [[nodiscard]] static constexpr std::string make_invalid_char_boundary_error_msg(std::string_view function, std::string_view variable,
+                                                                                        std::string_view msg_template1,
+                                                                                        std::string_view msg_template2, std::size_t index)
         {
-            constexpr std::string_view msg_template2 = [] {
+            constexpr std::string_view msg_template3 = [] {
                 if constexpr (Encoding == upp::encoding::utf8)
-                    return ") is an invalid UTF-8 code point boundary";
+                    return ") is not a valid UTF-8 code point boundary";
                 else
-                    return ") is an invalid UTF-16 code point boundary";
+                    return ") is not a valid UTF-16 code point boundary";
             }();
 
             const std::string index_str = std::to_string(index);
 
             std::string msg;
-            msg.reserve(function.size() + msg_template1.size() + index_str.size() + msg_template2.size());
+            msg.reserve(function.size() + msg_template1.size() + variable.size() + msg_template2.size() + index_str.size() + msg_template3.size());
 
             msg.append(function);
             msg.append(msg_template1);
-            msg.append(index_str);
+            msg.append(variable);
             msg.append(msg_template2);
+            msg.append(index_str);
+            msg.append(msg_template3);
 
             return msg;
         }
 
         /// @pre `index <= m_container.size()`
         ///
-        constexpr void validate_char_boundary(size_type index, std::string_view function) const
+        constexpr void validate_char_boundary(size_type index, std::string_view function, std::string_view variable) const
         {
             if (index != m_container.size() && !is_first_code_unit_of_code_point(m_container[index])) [[unlikely]]
             {
-                constexpr std::string_view msg_template1 = ": index (which is ";
+                constexpr std::string_view msg_template1 = ": index `";
+                constexpr std::string_view msg_template2 = "` (which is ";
 
-                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, msg_template1, index)};
+                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, variable, msg_template1, msg_template2, index)};
             }
         }
 
-        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function) const
+        constexpr void validate_char_boundary(code_unit_iterator it, std::string_view function, std::string_view variable) const
         {
             if (it != m_container.end() && !is_first_code_unit_of_code_point(*it)) [[unlikely]]
             {
-                constexpr std::string_view msg_template1 = ": iterator (at index ";
+                constexpr std::string_view msg_template1 = ": iterator `";
+                constexpr std::string_view msg_template2 = "` (at index ";
 
-                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, msg_template1,
-                                                                                       static_cast<std::size_t>(it - m_container.begin()))};
+                const auto index = static_cast<std::size_t>(it - m_container.begin());
+
+                throw invalid_char_boundary_error{make_invalid_char_boundary_error_msg(function, variable, msg_template1, msg_template2, index)};
             }
         }
 

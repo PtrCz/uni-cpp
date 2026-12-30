@@ -438,29 +438,10 @@ namespace upp
         ///
         constexpr Derived& erase(size_type index, size_type count = npos)
         {
-            if (index > size()) [[unlikely]]
-            {
-                impl::throw_index_out_of_range("upp::basic_string_base::erase", "index", ">", index, size());
-            }
+            const size_type end_index =
+                validate_index_and_count(index, count, "upp::basic_string_base::erase", "upp::basic_ustring::erase", "index", "index + count");
 
-            validate_char_boundary(index, "upp::basic_ustring::erase", "index");
-
-            const size_type possible_to_erase_starting_at_index = size() - index;
-
-            if (count < possible_to_erase_starting_at_index)
-            {
-                const size_type end_index = index + count;
-
-                validate_char_boundary(end_index, "upp::basic_ustring::erase", "index + count");
-
-                m_container.erase(cbegin() + index, cbegin() + end_index);
-            }
-            else
-            {
-                // Erase everything starting at index
-
-                m_container.erase(cbegin() + index, cend());
-            }
+            m_container.erase(cbegin() + index, cbegin() + end_index);
 
             return derived();
         }
@@ -497,6 +478,132 @@ namespace upp
             validate_char_boundary(last, "upp::basic_ustring::erase", "last");
 
             return code_unit_iterator{m_container.erase(first, last)};
+        }
+
+        /// @brief Replaces the code units in the index range `[pos, std::min(pos + count, size()))` with @p code_units.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `pos > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary,
+        /// or if `count < size() - pos` is `true` and `pos + count` isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::valid_code_unit_range<Encoding> Range>
+        constexpr Derived& replace(size_type pos, size_type count, Range&& code_units)
+        {
+            const size_type end_index =
+                validate_index_and_count(pos, count, "upp::basic_string_base::replace", "upp::basic_ustring::replace", "pos", "pos + count");
+
+            return replace_unchecked(pos, end_index,
+                                     upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
+        }
+
+        /// @brief Replaces the code units in the range `[first, last)` with @p code_units.
+        ///
+        /// @param first A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        /// @param last A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p first or @p last isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
+        /// @pre `[first, last)` must be a valid range.
+        ///
+        template<ranges::valid_code_unit_range<Encoding> Range>
+        constexpr Derived& replace(code_unit_iterator first, code_unit_iterator last, Range&& code_units)
+        {
+            validate_char_boundary(first, "upp::basic_ustring::replace", "first");
+            validate_char_boundary(last, "upp::basic_ustring::replace", "last");
+
+            return replace_unchecked(first - cbegin(), last - cbegin(),
+                                     upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
+        }
+
+        /// @brief Replaces the code units in the index range `[pos, std::min(pos + count, size()))` with encoded @p chars.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `pos > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary,
+        /// or if `count < size() - pos` is `true` and `pos + count` isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::char_range<Encoding> Range>
+        constexpr Derived& replace(size_type pos, size_type count, Range&& chars)
+        {
+            const size_type end_index =
+                validate_index_and_count(pos, count, "upp::basic_string_base::replace", "upp::basic_ustring::replace", "pos", "pos + count");
+
+            return replace_unchecked(pos, end_index,
+                                     upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
+        }
+
+        /// @brief Replaces the code units in the range `[first, last)` with encoded @p chars.
+        ///
+        /// @param first A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        /// @param last A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p first or @p last isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
+        /// @pre `[first, last)` must be a valid range.
+        ///
+        template<ranges::char_range<Encoding> Range>
+        constexpr Derived& replace(code_unit_iterator first, code_unit_iterator last, Range&& chars)
+        {
+            validate_char_boundary(first, "upp::basic_ustring::replace", "first");
+            validate_char_boundary(last, "upp::basic_ustring::replace", "last");
+
+            return replace_unchecked(first - cbegin(), last - cbegin(),
+                                     upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
+        }
+
+        /// @brief Replaces the code units in the index range `[pos, std::min(pos + count, size()))` with @p insert_count copies of the character @p ch.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `std::out_of_range` if `pos > size()`. <br>
+        /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary,
+        /// or if `count < size() - pos` is `true` and `pos + count` isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        constexpr Derived& replace(size_type pos, size_type count, size_type insert_count, // NOLINT(bugprone-easily-swappable-parameters)
+                                   char_type ch)
+        {
+            const size_type end_index =
+                validate_index_and_count(pos, count, "upp::basic_string_base::replace", "upp::basic_ustring::replace", "pos", "pos + count");
+
+            return replace_unchecked(pos, end_index, insert_count, ch);
+        }
+
+        /// @brief Replaces the code units in the range `[first, last)` with @p insert_count copies of the character @p ch.
+        ///
+        /// @param first A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        /// @param last A valid code unit iterator on `*this` (does not have to be dereferenceable).
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @par Exceptions
+        /// Throws `upp::invalid_char_boundary_error` if @p first or @p last isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
+        ///
+        /// @pre `[first, last)` must be a valid range.
+        ///
+        constexpr Derived& replace(code_unit_iterator first, code_unit_iterator last, size_type insert_count, char_type ch)
+        {
+            validate_char_boundary(first, "upp::basic_ustring::replace", "first");
+            validate_char_boundary(last, "upp::basic_ustring::replace", "last");
+
+            return replace_unchecked(first - cbegin(), last - cbegin(), insert_count, ch);
         }
 
     protected:
@@ -580,6 +687,9 @@ namespace upp
         ///
         constexpr code_unit_iterator insert_chars(code_unit_iterator pos, size_type count, char_type ch)
         {
+            if (count == 0)
+                return pos;
+
             const auto insert_encoded = [this](code_unit_iterator pos, size_type count, auto encoded) -> code_unit_iterator {
                 if (encoded.size() == 1uz)
                 {
@@ -608,6 +718,80 @@ namespace upp
 
                 return code_unit_iterator{m_container.insert(pos, count, code_unit)};
             }
+        }
+
+        constexpr void noexcept_erase(code_unit_iterator first, code_unit_iterator last) noexcept { m_container.erase(first, last); }
+
+        /// @return `std::min(index + count, size())`
+        ///
+        constexpr size_type validate_index_and_count(size_type index, size_type count, // NOLINT(bugprone-easily-swappable-parameters)
+                                                     std::string_view base_function,   // NOLINT(bugprone-easily-swappable-parameters)
+                                                     std::string_view ustring_function,
+                                                     std::string_view index_var_name, // NOLINT(bugprone-easily-swappable-parameters)
+                                                     std::string_view end_index_var_name) const
+        {
+            if (index > size()) [[unlikely]]
+            {
+                impl::throw_index_out_of_range(base_function, index_var_name, ">", index, size());
+            }
+
+            validate_char_boundary(index, ustring_function, index_var_name);
+
+            const size_type code_units_left_starting_at_index = size() - index;
+
+            if (count < code_units_left_starting_at_index)
+            {
+                const size_type end_index = index + count;
+
+                validate_char_boundary(end_index, ustring_function, end_index_var_name);
+
+                return end_index;
+            }
+            else
+                return size();
+        }
+
+        /// @pre @p start_index and @p end_index are at valid char boundaries.
+        /// @pre @p code_units is a range of `code_unit_type`s specifically
+        ///
+        template<typename Range>
+        constexpr Derived& replace_unchecked(size_type start_index, size_type end_index, Range&& code_units)
+        {
+            const size_type old_size = size();
+
+            // Insert before erasing to provide the strong exception safety guarantee
+
+            impl::csc::insert_range(m_container, cbegin() + start_index, std::forward<Range>(code_units));
+
+            const size_type inserted = size() - old_size;
+
+            start_index += inserted;
+            end_index += inserted;
+
+            noexcept_erase(cbegin() + start_index, cbegin() + end_index);
+
+            return derived();
+        }
+
+        /// @pre @p start_index and @p end_index are at valid char boundaries.
+        ///
+        constexpr Derived& replace_unchecked(size_type start_index, size_type end_index, // NOLINT(bugprone-easily-swappable-parameters)
+                                             size_type insert_count, char_type ch)
+        {
+            const size_type old_size = size();
+
+            // Insert before erasing to provide the strong exception safety guarantee
+
+            insert_chars(cbegin() + start_index, insert_count, ch);
+
+            const size_type inserted = size() - old_size;
+
+            start_index += inserted;
+            end_index += inserted;
+
+            noexcept_erase(cbegin() + start_index, cbegin() + end_index);
+
+            return derived();
         }
 
     protected:

@@ -226,14 +226,14 @@ namespace upp
         /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::valid_code_unit_range<Encoding> Range>
-        constexpr Derived& insert_code_units(size_type index, Range&& code_units)
+        constexpr Derived& insert(size_type index, Range&& code_units)
         {
             if (index > size()) [[unlikely]]
             {
-                impl::throw_index_out_of_range("upp::basic_string_base::insert_code_units", "index", ">", index, size());
+                impl::throw_index_out_of_range("upp::basic_string_base::insert", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_code_units", "index");
+            validate_char_boundary(index, "upp::basic_ustring::insert", "index");
 
             impl::csc::insert_range(m_container, cbegin() + index,
                                     upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
@@ -251,9 +251,9 @@ namespace upp
         /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::valid_code_unit_range<Encoding> Range>
-        constexpr code_unit_iterator insert_code_units(code_unit_iterator pos, Range&& code_units)
+        constexpr code_unit_iterator insert(code_unit_iterator pos, Range&& code_units)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_code_units", "pos");
+            validate_char_boundary(pos, "upp::basic_ustring::insert", "pos");
 
             return code_unit_iterator{impl::csc::insert_range(
                 m_container, pos, upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))))};
@@ -272,14 +272,14 @@ namespace upp
         /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::char_range<Encoding> Range>
-        constexpr Derived& insert_chars(size_type index, Range&& chars)
+        constexpr Derived& insert(size_type index, Range&& chars)
         {
             if (index > size()) [[unlikely]]
             {
-                impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
+                impl::throw_index_out_of_range("upp::basic_string_base::insert", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_chars", "index");
+            validate_char_boundary(index, "upp::basic_ustring::insert", "index");
 
             impl::csc::insert_range(m_container, cbegin() + index,
                                     upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
@@ -297,9 +297,9 @@ namespace upp
         /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::char_range<Encoding> Range>
-        constexpr code_unit_iterator insert_chars(code_unit_iterator pos, Range&& chars)
+        constexpr code_unit_iterator insert(code_unit_iterator pos, Range&& chars)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_chars", "pos");
+            validate_char_boundary(pos, "upp::basic_ustring::insert", "pos");
 
             return code_unit_iterator{impl::csc::insert_range(
                 m_container, pos, upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))))};
@@ -315,33 +315,16 @@ namespace upp
         /// Throws `std::out_of_range` if `index > size()`. <br>
         /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
         ///
-        constexpr Derived& insert_chars(size_type index, size_type count, char_type ch)
+        constexpr Derived& insert(size_type index, size_type count, char_type ch)
         {
             if (index > size()) [[unlikely]]
             {
-                impl::throw_index_out_of_range("upp::basic_string_base::insert_chars", "index", ">", index, size());
+                impl::throw_index_out_of_range("upp::basic_string_base::insert", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_chars", "index");
+            validate_char_boundary(index, "upp::basic_ustring::insert", "index");
 
-            if constexpr (Encoding == upp::encoding::utf8)
-            {
-                impl::csc::insert_range(m_container, cbegin() + index,
-                                        std::views::repeat(ch.encode_as_utf8(), count) | std::views::join |
-                                            upp::views::cast_code_units_to<code_unit_type>);
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                impl::csc::insert_range(m_container, cbegin() + index,
-                                        std::views::repeat(ch.encode_as_utf16(), count) | std::views::join |
-                                            upp::views::cast_code_units_to<code_unit_type>);
-            }
-            else
-            {
-                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
-
-                m_container.insert(cbegin() + index, count, code_unit);
-            }
+            insert_chars(cbegin() + index, count, ch);
 
             return derived();
         }
@@ -353,28 +336,11 @@ namespace upp
         /// @par Exceptions
         /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
         ///
-        constexpr code_unit_iterator insert_chars(code_unit_iterator pos, size_type count, char_type ch)
+        constexpr code_unit_iterator insert(code_unit_iterator pos, size_type count, char_type ch)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_chars", "pos");
+            validate_char_boundary(pos, "upp::basic_ustring::insert", "pos");
 
-            if constexpr (Encoding == upp::encoding::utf8)
-            {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  std::views::repeat(ch.encode_as_utf8(), count) | std::views::join |
-                                                                      upp::views::cast_code_units_to<code_unit_type>)};
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  std::views::repeat(ch.encode_as_utf16(), count) | std::views::join |
-                                                                      upp::views::cast_code_units_to<code_unit_type>)};
-            }
-            else
-            {
-                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
-
-                return code_unit_iterator{m_container.insert(pos, count, code_unit)};
-            }
+            return insert_chars(pos, count, ch);
         }
 
         /// @brief Inserts character @p ch at the position @p index.
@@ -387,29 +353,16 @@ namespace upp
         /// Throws `std::out_of_range` if `index > size()`. <br>
         /// Throws `upp::invalid_char_boundary_error` if @p index isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
         ///
-        constexpr Derived& insert_char(size_type index, char_type ch)
+        constexpr Derived& insert(size_type index, char_type ch)
         {
             if (index > size()) [[unlikely]]
             {
-                impl::throw_index_out_of_range("upp::basic_string_base::insert_char", "index", ">", index, size());
+                impl::throw_index_out_of_range("upp::basic_string_base::insert", "index", ">", index, size());
             }
 
-            validate_char_boundary(index, "upp::basic_ustring::insert_char", "index");
+            validate_char_boundary(index, "upp::basic_ustring::insert", "index");
 
-            if constexpr (Encoding == upp::encoding::utf8)
-            {
-                impl::csc::insert_range(m_container, cbegin() + index, ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>);
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                impl::csc::insert_range(m_container, cbegin() + index, ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>);
-            }
-            else
-            {
-                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
-
-                m_container.insert(cbegin() + index, code_unit);
-            }
+            insert_char(cbegin() + index, ch);
 
             return derived();
         }
@@ -421,34 +374,21 @@ namespace upp
         /// @par Exceptions
         /// Throws `upp::invalid_char_boundary_error` if @p pos isn't at a valid code point boundary (this only applies to UTF-8 and UTF-16).
         ///
-        constexpr code_unit_iterator insert_char(code_unit_iterator pos, char_type ch)
+        constexpr code_unit_iterator insert(code_unit_iterator pos, char_type ch)
         {
-            validate_char_boundary(pos, "upp::basic_ustring::insert_char", "pos");
+            validate_char_boundary(pos, "upp::basic_ustring::insert", "pos");
 
-            if constexpr (Encoding == upp::encoding::utf8)
-            {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>)};
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>)};
-            }
-            else
-            {
-                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
-
-                return code_unit_iterator{m_container.insert(pos, code_unit)};
-            }
+            return insert_char(pos, ch);
         }
 
         /// @brief Appends a range of code units to the end of the string.
         ///
+        /// @return A reference to `*this`.
+        ///
         /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::valid_code_unit_range<Encoding> Range>
-        constexpr Derived& append_code_units(Range&& code_units)
+        constexpr Derived& append(Range&& code_units)
         {
             impl::csc::append_range(m_container,
                                     upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
@@ -458,13 +398,26 @@ namespace upp
 
         /// @brief Encodes a range of chars and appends it to the end of the string.
         ///
+        /// @return A reference to `*this`.
+        ///
         /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
         ///
         template<ranges::char_range<Encoding> Range>
-        constexpr Derived& append_chars(Range&& chars)
+        constexpr Derived& append(Range&& chars)
         {
             impl::csc::append_range(m_container,
                                     upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
+
+            return derived();
+        }
+
+        /// @brief Appends @p count copies of character @p ch.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        constexpr Derived& append(size_type count, char_type ch)
+        {
+            insert_chars(cend(), count, ch);
 
             return derived();
         }
@@ -521,6 +474,62 @@ namespace upp
             if constexpr (traits_type::is_variable_width)
             {
                 derived().validate_char_boundary(it, function, variable);
+            }
+        }
+
+        /// @pre @p pos is at a valid char boundary.
+        ///
+        constexpr code_unit_iterator insert_char(code_unit_iterator pos, char_type ch)
+        {
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
+                                                                  ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>)};
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                return code_unit_iterator{m_container.insert(pos, code_unit)};
+            }
+        }
+
+        /// @pre @p pos is at a valid char boundary.
+        ///
+        constexpr code_unit_iterator insert_chars(code_unit_iterator pos, size_type count, char_type ch)
+        {
+            const auto insert_encoded = [this](code_unit_iterator pos, size_type count, auto encoded) -> code_unit_iterator {
+                if (encoded.size() == 1uz)
+                {
+                    const code_unit_type code_unit = std::bit_cast<code_unit_type>(*encoded.begin());
+
+                    return code_unit_iterator{m_container.insert(pos, count, code_unit)};
+                }
+                else
+                {
+                    return code_unit_iterator{impl::csc::insert_range(
+                        m_container, pos, std::views::repeat(encoded, count) | std::views::join | upp::views::cast_code_units_to<code_unit_type>)};
+                }
+            };
+
+            if constexpr (Encoding == upp::encoding::utf8)
+            {
+                return insert_encoded(pos, count, ch.encode_as_utf8());
+            }
+            else if constexpr (Encoding == upp::encoding::utf16)
+            {
+                return insert_encoded(pos, count, ch.encode_as_utf16());
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                return code_unit_iterator{m_container.insert(pos, count, code_unit)};
             }
         }
 
@@ -1075,11 +1084,11 @@ namespace upp
         {
             if constexpr (Encoding == upp::encoding::utf8)
             {
-                base::append_code_units(code_point.encode_as_utf8());
+                base::append(code_point.encode_as_utf8());
             }
             else if constexpr (Encoding == upp::encoding::utf16)
             {
-                base::append_code_units(code_point.encode_as_utf16());
+                base::append(code_point.encode_as_utf16());
             }
             else if constexpr (Encoding == upp::encoding::utf32)
             {

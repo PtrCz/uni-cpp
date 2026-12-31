@@ -263,16 +263,10 @@ namespace upp
 
                 if constexpr (uses_allocator<C>)
                 {
-                    auto collected = construct_from_range<C, R&&, typename C::allocator_type>(std::forward<R>(rg), cont.get_allocator());
-
-                    cont.assign(collected.begin(), collected.end());
+                    cont = construct_from_range<C, R&&, typename C::allocator_type>(std::forward<R>(rg), cont.get_allocator());
                 }
                 else
-                {
-                    auto collected = construct_from_range<C, R&&>(std::forward<R>(rg));
-
-                    cont.assign(collected.begin(), collected.end());
-                }
+                    cont = construct_from_range<C, R&&>(std::forward<R>(rg));
             }
         }
 

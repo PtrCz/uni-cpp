@@ -23,6 +23,7 @@
 #include <ranges>
 #include <expected>
 #include <functional>
+#include <algorithm>
 
 #ifdef _MSC_VER
 #pragma warning(push)
@@ -185,6 +186,15 @@ namespace upp
         template<typename R>
         static constexpr bool is_code_unit_range = std::ranges::input_range<R> && is_code_unit_type<ranges::impl::conditional_range_elem_t<R>>;
 
+        /// @brief Returns a single-element code unit range representing the character @p ch encoded in ASCII.
+        ///
+        /// @return `std::ranges::single_view<char>`
+        ///
+        [[nodiscard]] static constexpr auto encode_char(char_type ch) noexcept
+        {
+            return std::ranges::single_view<default_code_unit_type>{std::bit_cast<default_code_unit_type>(ch.value())};
+        }
+
         /// @brief Validates a range of ASCII.
         ///
         /// @param range Range of ASCII code units (ASCII character codes) to verify.
@@ -326,6 +336,23 @@ namespace upp
                 std::invoke(code_point_callback, code_point);
             }
         }
+
+        /// @brief Decodes a single ASCII character from a trusted ASCII sequence.
+        ///
+        /// @param it A dereferenceable iterator pointing to a valid ASCII code unit.
+        ///
+        /// @return A `std::ranges::in_value_result<It, char_type>` containing the decoded character in `value`
+        ///         and an iterator in `in` positioned immediately after the consumed code unit.
+        ///
+        template<std::input_iterator It>
+            requires is_code_unit_type<std::remove_cvref_t<std::iter_reference_t<It>>>
+        [[nodiscard]] static constexpr std::ranges::in_value_result<It, char_type> decode_char_unsafe(It it)
+        {
+            const auto ch = ascii_char::from_unchecked(std::bit_cast<std::uint8_t>(*it));
+            ++it;
+
+            return {.in = std::move(it), .value = ch};
+        }
     };
 
     /// @copydoc encoding_traits
@@ -369,6 +396,12 @@ namespace upp
         /// `true` iff type `R` is an input range of UTF-8 code units.
         template<typename R>
         static constexpr bool is_code_unit_range = std::ranges::input_range<R> && is_code_unit_type<ranges::impl::conditional_range_elem_t<R>>;
+
+        /// @brief Returns a range of UTF-8 code units representing the character @p ch.
+        ///
+        /// @return `ch.encode_as_utf8()`
+        ///
+        [[nodiscard]] static constexpr auto encode_char(char_type ch) noexcept { return ch.encode_as_utf8(); }
 
         /// @brief Validates a range of UTF-8.
         ///
@@ -644,6 +677,41 @@ namespace upp
                 }
             }
         }
+
+        /// @brief Decodes a single code point from a trusted UTF-8 code unit sequence.
+        ///
+        /// @param it A dereferenceable iterator pointing to the beginning of a valid and complete UTF-8 encoded code point.
+        ///
+        /// @return A `std::ranges::in_value_result<It, char_type>` containing the decoded code point in `value`
+        ///         and an iterator in `in` positioned immediately after the consumed code units.
+        ///
+        template<std::input_iterator It>
+            requires is_code_unit_type<std::remove_cvref_t<std::iter_reference_t<It>>>
+        [[nodiscard]] static constexpr std::ranges::in_value_result<It, char_type> decode_char_unsafe(It it)
+        {
+            const char8_t first_code_unit = std::bit_cast<char8_t>(*it);
+            ++it;
+
+            std::uint32_t type = impl::utf8::dfa::character_class_from_byte[first_code_unit];
+
+            std::uint32_t current_code_point = (0xFFU >> type) & (first_code_unit);
+
+            std::uint32_t state = impl::utf8::dfa::state_transition_table[type];
+
+            while (state != impl::utf8::dfa::state::accept)
+            {
+                const char8_t current_code_unit = std::bit_cast<char8_t>(*it);
+                ++it;
+
+                type = impl::utf8::dfa::character_class_from_byte[current_code_unit];
+
+                current_code_point = (current_code_unit & 0x3FU) | (current_code_point << 6U);
+
+                state = impl::utf8::dfa::state_transition_table[state + type];
+            }
+
+            return {.in = std::move(it), .value = uchar::from_unchecked(current_code_point)};
+        }
     };
 
     /// @copydoc encoding_traits
@@ -687,6 +755,12 @@ namespace upp
         /// `true` iff type `R` is an input range of UTF-16 code units.
         template<typename R>
         static constexpr bool is_code_unit_range = std::ranges::input_range<R> && is_code_unit_type<ranges::impl::conditional_range_elem_t<R>>;
+
+        /// @brief Returns a range of UTF-16 code units representing the character @p ch.
+        ///
+        /// @return `ch.encode_as_utf16()`
+        ///
+        [[nodiscard]] static constexpr auto encode_char(char_type ch) noexcept { return ch.encode_as_utf16(); }
 
         /// @brief Validates a range of UTF-16.
         ///
@@ -980,6 +1054,33 @@ namespace upp
                     std::invoke(code_point_callback, uchar::from_unchecked(static_cast<std::uint32_t>(first_code_unit)));
             }
         }
+
+        /// @brief Decodes a single code point from a trusted UTF-16 code unit sequence.
+        ///
+        /// @param it A dereferenceable iterator pointing to the beginning of a valid and complete UTF-16 encoded code point.
+        ///
+        /// @return A `std::ranges::in_value_result<It, char_type>` containing the decoded code point in `value`
+        ///         and an iterator in `in` positioned immediately after the consumed code units.
+        ///
+        template<std::input_iterator It>
+            requires is_code_unit_type<std::remove_cvref_t<std::iter_reference_t<It>>>
+        [[nodiscard]] static constexpr std::ranges::in_value_result<It, char_type> decode_char_unsafe(It it)
+        {
+            const char16_t first_code_unit = std::bit_cast<char16_t>(*it);
+            ++it;
+
+            if (impl::utf16::is_high_surrogate(first_code_unit))
+            {
+                const char16_t second_code_unit = std::bit_cast<char16_t>(*it);
+                ++it;
+
+                const std::uint32_t code_point = impl::utf16::decode_valid_surrogate_pair(first_code_unit, second_code_unit);
+
+                return {.in = std::move(it), .value = uchar::from_unchecked(code_point)};
+            }
+            else
+                return {.in = std::move(it), .value = uchar::from_unchecked(static_cast<std::uint32_t>(first_code_unit))};
+        }
     };
 
     /// @copydoc encoding_traits
@@ -1023,6 +1124,15 @@ namespace upp
         /// `true` iff type `R` is an input range of UTF-32 code units.
         template<typename R>
         static constexpr bool is_code_unit_range = std::ranges::input_range<R> && is_code_unit_type<ranges::impl::conditional_range_elem_t<R>>;
+
+        /// @brief Returns a single-element code unit range representing the character @p ch encoded in UTF-32.
+        ///
+        /// @return `std::ranges::single_view<char32_t>`
+        ///
+        [[nodiscard]] static constexpr auto encode_char(char_type ch) noexcept
+        {
+            return std::ranges::single_view<default_code_unit_type>{std::bit_cast<default_code_unit_type>(ch.value())};
+        }
 
         /// @brief Validates a range of UTF-32.
         ///
@@ -1175,6 +1285,23 @@ namespace upp
 
                 std::invoke(code_point_callback, code_point);
             }
+        }
+
+        /// @brief Decodes a single code point from a trusted UTF-32 code unit sequence.
+        ///
+        /// @param it A dereferenceable iterator pointing to a valid UTF-32 code unit.
+        ///
+        /// @return A `std::ranges::in_value_result<It, char_type>` containing the decoded code point in `value`
+        ///         and an iterator in `in` positioned immediately after the consumed code unit.
+        ///
+        template<std::input_iterator It>
+            requires is_code_unit_type<std::remove_cvref_t<std::iter_reference_t<It>>>
+        [[nodiscard]] static constexpr std::ranges::in_value_result<It, char_type> decode_char_unsafe(It it)
+        {
+            const auto ch = uchar::from_unchecked(std::bit_cast<std::uint32_t>(*it));
+            ++it;
+
+            return {.in = std::move(it), .value = ch};
         }
     };
 

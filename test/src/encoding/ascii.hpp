@@ -34,6 +34,11 @@ namespace upp_test::ascii
             else if constexpr (Encoding == upp::encoding::utf32)
                 return std::forward<Self>(self).as_utf32;
         }
+
+        [[nodiscard]] constexpr upp::ascii_char nth_char(std::size_t index) const noexcept
+        {
+            return upp::ascii_char::from_unchecked(std::bit_cast<std::uint8_t>(sequence[index]));
+        }
     };
 
     [[nodiscard]] constexpr auto valid_sequences()

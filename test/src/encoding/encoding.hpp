@@ -13,6 +13,7 @@
 namespace upp_test
 {
     template<upp::encoding Encoding>
+        requires upp::unicode_encoding<Encoding>
     struct valid_sequence
     {
     private:
@@ -35,19 +36,24 @@ namespace upp_test
             else if constexpr (TargetEncoding == upp::encoding::utf32)
                 return std::forward<Self>(self).as_utf32;
         }
+
+        [[nodiscard]] constexpr upp::uchar nth_char(std::size_t index) const noexcept
+        {
+            return upp::uchar::from_unchecked(std::bit_cast<std::uint32_t>(as_utf32[index]));
+        }
     };
 
     template<upp::encoding Encoding>
     constexpr auto valid_sequences()
     {
-        using sequence_t = valid_sequence<Encoding>;
-
         if constexpr (Encoding == upp::encoding::ascii)
         {
             return upp_test::ascii::valid_sequences();
         }
         else
         {
+            using sequence_t = valid_sequence<Encoding>;
+
             auto seqs = upp_test::utf::valid_sequences();
 
             return seqs | std::views::transform([](const std::ranges::range_value_t<decltype(seqs)>& seq) {

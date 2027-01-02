@@ -118,6 +118,80 @@ namespace upp
             return *this;
         }
 
+        /// @brief Replaces the current contents of the string with @p code_units.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @pre @p code_units must not overlap with this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::valid_code_unit_range<Encoding> Range>
+        constexpr Derived& assign(Range&& code_units)
+        {
+            impl::csc::assign_range(m_container,
+                                    upp::views::cast_code_units_to<code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(code_units))));
+
+            return derived();
+        }
+
+        /// @brief Replaces the current contents of the string with encoded @p chars.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        /// @pre @p chars must not depend on the state of this string. Otherwise, the behavior is undefined.
+        ///
+        template<ranges::char_range<Encoding> Range>
+        constexpr Derived& assign(Range&& chars)
+        {
+            impl::csc::assign_range(m_container,
+                                    upp::views::encode_as<Encoding, code_unit_type>(impl::csc::to_viewable_range(std::forward<Range>(chars))));
+
+            return derived();
+        }
+
+        /// @brief Replaces the current contents of the string with @p count copies of the character @p ch.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        constexpr Derived& assign(size_type count, char_type ch)
+        {
+            if (count == 0)
+            {
+                clear();
+                return derived();
+            }
+
+            if constexpr (traits_type::is_variable_width)
+            {
+                const auto encoded = traits_type::encode_char(ch);
+
+                if (encoded.size() == 1uz)
+                {
+                    const code_unit_type code_unit = std::bit_cast<code_unit_type>(*encoded.begin());
+
+                    m_container.assign(count, code_unit);
+                }
+                else
+                {
+                    impl::csc::assign_range(m_container,
+                                            std::views::repeat(encoded, count) | std::views::join | upp::views::cast_code_units_to<code_unit_type>);
+                }
+            }
+            else
+            {
+                const code_unit_type code_unit = std::bit_cast<code_unit_type>(ch.value());
+
+                m_container.assign(count, code_unit);
+            }
+
+            return derived();
+        }
+
+        /// @brief Replaces the current contents of the string with the character @p ch.
+        ///
+        /// @return A reference to `*this`.
+        ///
+        constexpr Derived& assign(char_type ch) { return assign(static_cast<size_type>(1), ch); }
+
         /// @brief Returns the allocator associated with the string.
         ///
         [[nodiscard]] constexpr decltype(auto) get_allocator() const
@@ -665,15 +739,20 @@ namespace upp
         ///
         constexpr code_unit_iterator insert_char(code_unit_iterator pos, char_type ch)
         {
-            if constexpr (Encoding == upp::encoding::utf8)
+            if constexpr (traits_type::is_variable_width)
             {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  ch.encode_as_utf8() | upp::views::cast_code_units_to<code_unit_type>)};
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                return code_unit_iterator{impl::csc::insert_range(m_container, pos,
-                                                                  ch.encode_as_utf16() | upp::views::cast_code_units_to<code_unit_type>)};
+                const auto encoded = traits_type::encode_char(ch);
+
+                if (encoded.size() == 1uz)
+                {
+                    const code_unit_type code_unit = std::bit_cast<code_unit_type>(*encoded.begin());
+
+                    return code_unit_iterator{m_container.insert(pos, code_unit)};
+                }
+                else
+                {
+                    return code_unit_iterator{impl::csc::insert_range(m_container, pos, encoded | upp::views::cast_code_units_to<code_unit_type>)};
+                }
             }
             else
             {
@@ -690,7 +769,10 @@ namespace upp
             if (count == 0)
                 return pos;
 
-            const auto insert_encoded = [this](code_unit_iterator pos, size_type count, auto encoded) -> code_unit_iterator {
+            if constexpr (traits_type::is_variable_width)
+            {
+                const auto encoded = traits_type::encode_char(ch);
+
                 if (encoded.size() == 1uz)
                 {
                     const code_unit_type code_unit = std::bit_cast<code_unit_type>(*encoded.begin());
@@ -702,15 +784,6 @@ namespace upp
                     return code_unit_iterator{impl::csc::insert_range(
                         m_container, pos, std::views::repeat(encoded, count) | std::views::join | upp::views::cast_code_units_to<code_unit_type>)};
                 }
-            };
-
-            if constexpr (Encoding == upp::encoding::utf8)
-            {
-                return insert_encoded(pos, count, ch.encode_as_utf8());
-            }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                return insert_encoded(pos, count, ch.encode_as_utf16());
             }
             else
             {
@@ -1347,18 +1420,12 @@ namespace upp
         ///
         constexpr void push_back(uchar code_point)
         {
-            if constexpr (Encoding == upp::encoding::utf8)
+            if constexpr (traits_type::is_variable_width)
             {
-                base::append(code_point.encode_as_utf8());
+                base::append(traits_type::encode_char(code_point));
             }
-            else if constexpr (Encoding == upp::encoding::utf16)
-            {
-                base::append(code_point.encode_as_utf16());
-            }
-            else if constexpr (Encoding == upp::encoding::utf32)
-            {
+            else
                 base::push_back_code_unit(code_point.value());
-            }
         }
 
     private:

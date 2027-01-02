@@ -243,6 +243,18 @@ namespace upp
             return impl::make_code_units_t<Container, Encoding>(std::ranges::subrange<code_unit_iterator>{m_container.begin(), m_container.end()});
         }
 
+        /// @brief Returns a pointer to the first code unit of the underlying container.
+        ///
+        /// @return `underlying().data()`
+        ///
+        [[nodiscard]] constexpr const code_unit_type* data() const noexcept { return m_container.data(); }
+
+        /// @brief Checks if the string has no code units.
+        ///
+        /// @return `true` if the string is empty, `false` otherwise.
+        ///
+        [[nodiscard]] constexpr bool empty() const noexcept { return m_container.empty(); }
+
         /// @brief Returns the number of code units in the string.
         ///
         [[nodiscard]] constexpr size_type size() const noexcept { return m_container.size(); }

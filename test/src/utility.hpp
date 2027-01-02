@@ -3,13 +3,59 @@
 
 #include <uni-cpp/encoding.hpp>
 
+#include "catch2.hpp"
+
 #include <cstdint>
+#include <concepts>
+#include <utility>
+#include <type_traits>
 #include <string_view>
 #include <stdexcept>
 #include <bit>
 
 namespace upp_test
 {
+    template<typename T>
+        requires requires(T&& mv) {
+            { mv.has_value() } -> std::same_as<bool>;
+            mv.value();
+        }
+    decltype(auto) require_value(T&& maybe_value)
+    {
+        REQUIRE(maybe_value.has_value());
+
+        if (maybe_value.has_value())
+        {
+            if constexpr (std::is_lvalue_reference_v<T&&>)
+                return maybe_value.value();
+            else
+                return auto(std::forward<T>(maybe_value).value());
+        }
+        else
+            std::unreachable();
+    }
+
+    template<typename T>
+        requires requires(T&& me) {
+            { me.has_value() } -> std::same_as<bool>;
+            me.value();
+            me.error();
+        }
+    decltype(auto) require_error(T&& maybe_error)
+    {
+        REQUIRE(!maybe_error.has_value());
+
+        if (!maybe_error.has_value())
+        {
+            if constexpr (std::is_lvalue_reference_v<T&&>)
+                return maybe_error.error();
+            else
+                return auto(std::forward<T>(maybe_error).error());
+        }
+        else
+            std::unreachable();
+    }
+
     template<typename Callable>
     constexpr void run_for_each_unicode_encoding(const Callable& callable)
     {

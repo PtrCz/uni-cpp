@@ -1,6 +1,7 @@
 #include "catch2.hpp"
 
 #include "test_data.hpp"
+#include "utility.hpp"
 #include "ranges/base.hpp"
 
 #include <uni-cpp/uchar.hpp>
@@ -36,11 +37,9 @@ TEST_CASE("UTF-8 encoding", "[UTF encoding][upp::uchar]")
 
         for (const auto& [code_point, data] : test_data)
         {
-            const auto ch = upp::uchar::from(code_point);
-            REQUIRE(ch.has_value());
+            const upp::uchar ch = upp_test::require_value(upp::uchar::from(code_point));
 
-            // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-            CHECK(upp_test::ranges::equal(ch->encode_as_utf8(), data | upp::views::cast_code_units_to<char8_t>));
+            CHECK(upp_test::ranges::equal(ch.encode_as_utf8(), data | upp::views::cast_code_units_to<char8_t>));
         }
     }
 }
@@ -73,11 +72,9 @@ TEST_CASE("UTF-16 encoding", "[UTF encoding][upp::uchar]")
 
         for (const auto& [code_point, data] : test_data)
         {
-            const auto ch = upp::uchar::from(code_point);
-            REQUIRE(ch.has_value());
+            const upp::uchar ch = upp_test::require_value(upp::uchar::from(code_point));
 
-            // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-            CHECK(upp_test::ranges::equal(ch->encode_as_utf16(), data | upp::views::cast_code_units_to<char16_t>));
+            CHECK(upp_test::ranges::equal(ch.encode_as_utf16(), data | upp::views::cast_code_units_to<char16_t>));
         }
     }
 }

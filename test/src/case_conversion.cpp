@@ -3,68 +3,43 @@
 #include <uni-cpp/uchar.hpp>
 
 #include "test_data.hpp"
+#include "utility.hpp"
 #include "ranges/base.hpp"
 
-TEST_CASE("Lowercase conversion & lowercase mappings", "[case conversion][upp::uchar]")
+template<typename CaseMappingFn>
+static void test_case_mappings(const std::filesystem::path& filepath, CaseMappingFn&& case_mapping_for)
 {
-    const auto test_data = upp_test::load_test_data<std::uint32_t>("test_data/lowercase_mappings.txt");
+    const auto test_data = upp_test::load_test_data<std::uint32_t>(filepath);
 
-    for (const auto& [code_point, data] : test_data)
+    for (const auto& [code_point, expected] : test_data)
     {
-        const auto ch = upp::uchar::from(code_point);
-        REQUIRE(ch.has_value());
+        const upp::uchar ch = upp_test::require_value(upp::uchar::from(code_point));
 
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        const auto expected = ch->to_lowercase() | std::views::transform([](upp::uchar c) { return c.value(); });
+        const auto actual = case_mapping_for(ch) | std::views::transform([](upp::uchar c) { return c.value(); });
 
-        CHECK(upp_test::ranges::equal(expected, data));
+        CHECK(upp_test::ranges::equal(actual, expected));
     }
 }
 
-TEST_CASE("Uppercase conversion & uppercase mappings", "[case conversion][upp::uchar]")
+TEST_CASE("Case conversion & case mappings", "[case conversion][upp::uchar]")
 {
-    const auto test_data = upp_test::load_test_data<std::uint32_t>("test_data/uppercase_mappings.txt");
-
-    for (const auto& [code_point, data] : test_data)
+    SECTION("Lowercase conversion & lowercase mappings")
     {
-        const auto ch = upp::uchar::from(code_point);
-        REQUIRE(ch.has_value());
-
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        const auto expected = ch->to_uppercase() | std::views::transform([](upp::uchar c) { return c.value(); });
-
-        CHECK(upp_test::ranges::equal(expected, data));
+        test_case_mappings("test_data/lowercase_mappings.txt", [](upp::uchar code_point) { return code_point.to_lowercase(); });
     }
-}
 
-TEST_CASE("Titlecase conversion & titlecase mappings", "[case conversion][upp::uchar]")
-{
-    const auto test_data = upp_test::load_test_data<std::uint32_t>("test_data/titlecase_mappings.txt");
-
-    for (const auto& [code_point, data] : test_data)
+    SECTION("Uppercase conversion & uppercase mappings")
     {
-        const auto ch = upp::uchar::from(code_point);
-        REQUIRE(ch.has_value());
-
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        const auto expected = ch->to_titlecase() | std::views::transform([](upp::uchar c) { return c.value(); });
-
-        CHECK(upp_test::ranges::equal(expected, data));
+        test_case_mappings("test_data/uppercase_mappings.txt", [](upp::uchar code_point) { return code_point.to_uppercase(); });
     }
-}
 
-TEST_CASE("Casefold conversion & casefold mappings", "[case conversion][upp::uchar]")
-{
-    const auto test_data = upp_test::load_test_data<std::uint32_t>("test_data/casefold_mappings.txt");
-
-    for (const auto& [code_point, data] : test_data)
+    SECTION("Titlecase conversion & titlecase mappings")
     {
-        const auto ch = upp::uchar::from(code_point);
-        REQUIRE(ch.has_value());
+        test_case_mappings("test_data/titlecase_mappings.txt", [](upp::uchar code_point) { return code_point.to_titlecase(); });
+    }
 
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        const auto expected = ch->to_casefold() | std::views::transform([](upp::uchar c) { return c.value(); });
-
-        CHECK(upp_test::ranges::equal(expected, data));
+    SECTION("Casefold conversion & casefold mappings")
+    {
+        test_case_mappings("test_data/casefold_mappings.txt", [](upp::uchar code_point) { return code_point.to_casefold(); });
     }
 }

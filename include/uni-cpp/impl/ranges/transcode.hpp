@@ -846,7 +846,7 @@ namespace upp::ranges
                 if constexpr (valid_code_unit_range<View, SourceEncoding>)
                 {
                     m_buffer.clear();
-                    encode_code_point_to_buffer(*decoded);
+                    encode_code_point_to_buffer(*decoded); // NOLINT(bugprone-unchecked-expected-access)
                     m_buffer_index = 0;
                 }
                 else
@@ -954,7 +954,7 @@ namespace upp::ranges
                 auto       leading{it};
                 const auto result = read_utf8(it, m_end);
 
-                if (result.error().code == utf8_error_code::truncated_sequence)
+                if (result.error().code == utf8_error_code::truncated_sequence) // NOLINT(bugprone-unchecked-expected-access)
                 {
                     m_current = std::move(leading);
                     return result;
@@ -963,7 +963,7 @@ namespace upp::ranges
                 {
                     --m_current;
 
-                    const auto err = count == 1 ? result.error()
+                    const auto err = count == 1 ? result.error() // NOLINT(bugprone-unchecked-expected-access)
                                                 : utf8_error{
                                                       .length = std::optional<std::uint8_t>{std::in_place, std::uint8_t{1}},
                                                       .code   = utf8_error_code::unexpected_continuation_byte
@@ -1162,7 +1162,7 @@ namespace upp::ranges
                 if constexpr (valid_code_unit_range<View, SourceEncoding>)
                 {
                     m_buffer.clear();
-                    encode_code_point_to_buffer(*decoded);
+                    encode_code_point_to_buffer(*decoded); // NOLINT(bugprone-unchecked-expected-access)
                     m_buffer_index = static_cast<std::int8_t>(m_buffer.size() - 1);
                 }
                 else

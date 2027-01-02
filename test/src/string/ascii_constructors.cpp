@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "ranges.hpp"
+#include "../utility.hpp"
 #include "../encoding/ascii.hpp"
 
 TEST_CASE("upp::basic_ascii_string from_ascii()", "[string types]")
@@ -21,11 +22,8 @@ TEST_CASE("upp::basic_ascii_string from_ascii()", "[string types]")
             const auto result             = upp::ascii_string::from_ascii(valid_sequence);
             const auto input_range_result = upp::ascii_string::from_ascii(input_range);
 
-            REQUIRE(result.has_value());
-            REQUIRE(input_range_result.has_value());
-
-            CHECK(result->underlying() == valid_sequence);
-            CHECK(input_range_result->underlying() == valid_sequence);
+            CHECK(upp_test::require_value(result).underlying() == valid_sequence);
+            CHECK(upp_test::require_value(input_range_result).underlying() == valid_sequence);
         }
     }
 
@@ -38,11 +36,8 @@ TEST_CASE("upp::basic_ascii_string from_ascii()", "[string types]")
             const auto result             = upp::ascii_string::from_ascii(test_case.sequence);
             const auto input_range_result = upp::ascii_string::from_ascii(input_range);
 
-            REQUIRE(!result.has_value());
-            REQUIRE(!input_range_result.has_value());
-
-            CHECK(result.error() == test_case.expected_error);
-            CHECK(input_range_result.error() == test_case.expected_error);
+            CHECK(upp_test::require_error(result) == test_case.expected_error);
+            CHECK(upp_test::require_error(input_range_result) == test_case.expected_error);
         }
     }
 }
